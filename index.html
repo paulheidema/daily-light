@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daily Light">
+<meta name="theme-color" content="#f6efe0">
+<title>Daily Light</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tender, unhurried, devotional; a quiet morning ritual.
+   IDEA: a hand-bound prayer book, one leaf per day, with a ribbon marking her place.
+   PICTURE: the leaf itself: gilt nine-pointed star, large gold initial, the passage set like print.
+   COLOUR and TYPE: warm paper and soft gold, with brown-black ink; night is deep umber with the same gold. Cormorant Garamond for the Word, Jost for small labels.
+   LAYOUT: one centred leaf (max 640px), a slim top line with theme and progress, a bottom tab bar for Today, Themes and Saved. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f6efe0,#17130e);--leaf:light-dark(#fffaf0,#211b14);--ink:light-dark(#2a241c,#efe6d4);
+ --soft:light-dark(#6f6353,#b5a78f);--gold:light-dark(#a7802f,#d3b06a);--line:light-dark(#e6dac2,#3a3024);
+ --tint:light-dark(#f1e6cd,#2b2319);--shadow:light-dark(0 1px 2px #6b4f1d14,0 10px 40px #6b4f1d1a,0 1px 2px #0006,0 10px 40px #0008)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Jost,system-ui,sans-serif;overflow-x:clip;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(76px + env(safe-area-inset-bottom)) env(safe-area-inset-left);min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:8px}
+.wrap{max-width:640px;margin:0 auto;padding:0 18px}
+header.top{padding:18px 0 10px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.date{font-size:13px;color:var(--soft);letter-spacing:.02em}
+.streak{font-size:13px;color:var(--gold);white-space:nowrap}
+h1{font:500 34px/1.05 "Cormorant Garamond",Georgia,serif;margin:2px 0 0;text-wrap:balance}
+.meta{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:14px 2px 8px;font-size:13px;color:var(--soft)}
+.meta b{font-weight:500;color:var(--gold)}
+.bar{height:3px;background:var(--line);border-radius:3px;overflow:hidden;margin:0 2px 16px}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:3px;transition:width .5s}
+.leaf{background:var(--leaf);border-radius:18px;box-shadow:var(--shadow);padding:28px clamp(22px,6vw,44px) 26px;position:relative;touch-action:pan-y}
+.leaf.enter{animation:fade .45s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.leaf.enter{animation:none}.bar i{transition:none}}
+.star{display:block;width:34px;height:34px;margin:0 auto 18px;color:var(--gold)}
+.story-title{font:500 26px/1.15 "Cormorant Garamond",Georgia,serif;text-align:center;margin:0 0 18px;text-wrap:balance}
+.text{font-family:"Cormorant Garamond",Georgia,serif;font-size:var(--fs,21px);line-height:1.5;hyphens:auto;-webkit-hyphens:auto}
+.text p{margin:0 0 .85em}
+.text p:first-child::first-letter{float:left;font-size:3.3em;line-height:.82;padding:.06em .1em 0 0;color:var(--gold);font-weight:500}
+.text p.cite{font-style:italic;font-size:.82em;color:var(--soft);text-align:right}
+.src{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line);font:italic 400 17px/1.4 "Cormorant Garamond",Georgia,serif;color:var(--soft);text-align:right}
+.acts{display:flex;justify-content:space-between;align-items:center;margin:20px -8px -6px;gap:4px}
+.acts button{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--soft)}
+.acts button:active{background:var(--tint)}
+.acts button.on{color:var(--gold)}
+.acts svg{width:24px;height:24px}
+.mid{display:flex;gap:2px}
+.note{margin-top:14px;display:none}
+.note.show{display:block}
+.note label{font-size:13px;color:var(--soft);display:block;margin-bottom:6px}
+textarea{width:100%;min-height:110px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:12px 14px;font:16px/1.5 Jost,system-ui,sans-serif;resize:vertical}
+.saved-tag{font-size:12px;color:var(--gold);height:16px;margin-top:4px}
+.hint{text-align:center;font-size:13px;color:var(--soft);margin:16px 0 0}
+.sizes{display:flex;justify-content:center;gap:6px;margin-top:10px}
+.sizes button{min-width:44px;height:36px;border:1px solid var(--line);border-radius:18px;font-size:14px;color:var(--soft)}
+/* themes & saved */
+.list{display:grid;gap:12px;margin:16px 0}
+.theme{background:var(--leaf);border-radius:16px;box-shadow:var(--shadow);padding:16px 18px;text-align:left;width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.theme h2{font:500 22px/1.15 "Cormorant Garamond",Georgia,serif;margin:0}
+.theme .ct{font-size:13px;color:var(--soft);white-space:nowrap}
+.theme .tb{grid-column:1/-1;height:3px;background:var(--line);border-radius:3px;overflow:hidden}
+.theme .tb i{display:block;height:100%;background:var(--gold)}
+.theme.here{outline:1.5px solid var(--gold)}
+.items{display:none;grid-column:1/-1;margin-top:8px}
+.theme.open .items{display:grid;gap:2px}
+.items button{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;text-align:left;padding:10px 4px;border-top:1px solid var(--line);font:17px/1.35 "Cormorant Garamond",Georgia,serif}
+.items .dot{font:12px/1.9 Jost,sans-serif;color:var(--soft)}
+.items .dot.r{color:var(--gold)}
+.fav{background:var(--leaf);border-radius:16px;box-shadow:var(--shadow);padding:16px 18px;text-align:left;width:100%}
+.fav .th{font-size:12px;color:var(--gold)}
+.fav p{font:18px/1.4 "Cormorant Garamond",Georgia,serif;margin:6px 0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.fav .s{font-size:13px;color:var(--soft)}
+.fav .n{font-size:13px;color:var(--ink);background:var(--tint);border-radius:8px;padding:6px 10px;margin-top:8px}
+.empty{text-align:center;color:var(--soft);padding:48px 20px;font:19px/1.45 "Cormorant Garamond",Georgia,serif}
+.empty svg{width:40px;height:40px;color:var(--gold);display:block;margin:0 auto 12px}
+/* tabs */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs a{flex:0 1 160px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 8px;color:var(--soft);text-decoration:none;font-size:12px}
+nav.tabs a.on{color:var(--gold)}
+nav.tabs svg{width:23px;height:23px}
+/* share sheet */
+.sheet{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+.sheet.show{display:flex}
+.sheet .box{background:var(--leaf);border-radius:18px;padding:16px;max-width:420px;width:100%;max-height:92vh;overflow:auto;text-align:center}
+.sheet img{width:100%;border-radius:10px;display:block;-webkit-touch-callout:default}
+.sheet p{font-size:14px;color:var(--soft);margin:12px 4px}
+.sheet .row{display:flex;gap:8px;justify-content:center}
+.btn{min-height:44px;padding:0 18px;border-radius:22px;background:var(--gold);color:var(--leaf);font-weight:500}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:10}
+.toast.show{opacity:1}
+.loading{padding:80px 0;text-align:center;color:var(--soft)}
+@media(max-width:380px){h1{font-size:30px}.leaf{padding:22px 18px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-star" viewBox="0 0 40 40"><path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" d="M20 2 23.1 11.5 32.2 6.4 29.9 16.6 39.3 20 29.9 23.4 32.2 33.6 23.1 28.5 20 38 16.9 28.5 7.8 33.6 10.1 23.4 .7 20 10.1 16.6 7.8 6.4 16.9 11.5Z"/><circle cx="20" cy="20" r="3.2" fill="currentColor"/></symbol>
+ <symbol id="i-prev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></symbol>
+ <symbol id="i-next" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></symbol>
+ <symbol id="i-heart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M12 20s-7.5-4.6-7.5-10.1A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z"/></symbol>
+ <symbol id="i-heartf" viewBox="0 0 24 24"><path fill="currentColor" d="M12 20s-7.5-4.6-7.5-10.1A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z"/></symbol>
+ <symbol id="i-pen" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4"/></symbol>
+ <symbol id="i-share" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></symbol>
+ <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></symbol>
+ <symbol id="i-book" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Zm0 0v13"/></symbol>
+ <symbol id="i-ribbon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M6.5 3.5h11v17L12 16.5l-5.5 4Z"/></symbol>
+</svg>
+
+<main class="wrap" id="app"><div class="loading">Opening…</div></main>
+
+<nav class="tabs" aria-label="Sections">
+ <a href="#today" data-v="today"><svg><use href="#i-sun"/></svg>Today</a>
+ <a href="#themes" data-v="themes"><svg><use href="#i-book"/></svg>Themes</a>
+ <a href="#saved" data-v="saved"><svg><use href="#i-ribbon"/></svg>Saved</a>
+</nav>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Share as image">
+ <div class="box"><img id="shareImg" alt="Quotation card"><p>Press and hold the picture, then tap <b>Save to Photos</b> or <b>Share</b>.</p>
+ <div class="row"><button class="btn ghost" id="copyBtn">Copy text</button><button class="btn" id="closeSheet">Done</button></div></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const KEY='daily-light-v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dayKey=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const daysBetween=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+
+let Q=[],THEMES=[],S,view='today',idx=0,lastSel='',openTheme=null;
+
+function load(){let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+ return Object.assign({last:-1,cur:0,day:null,read:[],fav:[],notes:{},fs:21,streak:0,seen:null},s)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+function startDay(){
+ const t=dayKey();
+ if(S.day!==t){
+  S.cur=S.last<0?0:(S.last+1)%Q.length;
+  S.day=t;
+ }
+ if(S.seen!==t){S.streak=S.seen&&daysBetween(S.seen,t)===1?S.streak+1:1;S.seen=t}
+ save();
+}
+
+function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
+
+function label(q){return q.h?q.h:'Extract '+q.n}
+function themeIdx(t){return THEMES.findIndex(x=>x.name===t)}
+
+function readerHTML(i,mode){
+ const q=Q[i],T=THEMES[themeIdx(q.t)],pos=T.ids.indexOf(i)+1,fav=S.fav.includes(i),note=S.notes[i]||'';
+ const now=new Date();
+ const head=mode==='today'
+  ?`<header class="top"><div><div class="date">${esc(now.toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric'}))}</div><h1>${i===S.cur?'Today’s reading':'Reading on'}</h1></div>${S.streak>1?`<div class="streak">${S.streak} days in a row</div>`:''}</header>`
+  :`<header class="top"><div><div class="date">${mode==='saved'?'From your saved passages':'Browsing'}</div><h1>${esc(T.name)}</h1></div></header>`;
+ const body=q.p.map(p=>/^\(.*\)$/.test(p)?`<p class="cite">${esc(p.slice(1,-1))}</p>`:`<p>${esc(p)}</p>`).join('');
+ return head+`
+ <div class="meta"><b>${esc(q.t)}</b><span>${pos} of ${T.ids.length} · ${i+1} of ${Q.length}</span></div>
+ <div class="bar" aria-hidden="true"><i style="width:${(S.read.length/Q.length*100).toFixed(1)}%"></i></div>
+ <article class="leaf enter" id="leaf" style="--fs:${S.fs}px">
+  <svg class="star" aria-hidden="true"><use href="#i-star"/></svg>
+  ${q.h?`<h2 class="story-title">${esc(q.h)}</h2>`:''}
+  <div class="text" id="qtext">${body}</div>
+  <p class="src">— ${esc(q.s)}</p>
+  <div class="acts">
+   <button id="prev" aria-label="Previous passage"><svg><use href="#i-prev"/></svg></button>
+   <div class="mid">
+    <button id="fav" class="${fav?'on':''}" aria-label="${fav?'Remove from saved':'Save this passage'}" aria-pressed="${fav}"><svg><use href="#i-heart${fav?'f':''}"/></svg></button>
+    <button id="noteBtn" class="${note?'on':''}" aria-label="Write a reflection"><svg><use href="#i-pen"/></svg></button>
+    <button id="share" aria-label="Share as image"><svg><use href="#i-share"/></svg></button>
+   </div>
+   <button id="next" aria-label="Next passage"><svg><use href="#i-next"/></svg></button>
+  </div>
+  <div class="note ${note?'show':''}" id="note"><label for="noteTxt">My reflection</label><textarea id="noteTxt" placeholder="A thought, a prayer, someone to share this with…">${esc(note)}</textarea><div class="saved-tag" id="savedTag"></div></div>
+ </article>
+ <div class="sizes" aria-label="Text size"><button data-fs="-2" aria-label="Smaller text">A−</button><button data-fs="2" aria-label="Larger text">A+</button></div>
+ <p class="hint">Swipe or use the arrows to move between passages. Select a phrase before tapping share to share just that part.</p>`;
+}
+
+function markRead(i,move=true){
+ if(!S.read.includes(i))S.read.push(i);
+ if(move)S.last=i;
+ save();
+}
+
+function render(){
+ document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===view||(view==='read'&&a.dataset.v==='themes')||(view==='savedread'&&a.dataset.v==='saved')));
+ const app=$('#app');
+ if(view==='today'||view==='read'||view==='savedread'){
+  markRead(idx,view!=='savedread');
+  app.innerHTML=readerHTML(idx,view==='today'?'today':view==='savedread'?'saved':'read');
+  bindReader();
+ }else if(view==='themes'){
+  app.innerHTML=`<header class="top"><div><div class="date">Centres of Intense Activity · May 2019</div><h1>Themes</h1></div></header>
+  <div class="list">${THEMES.map((T,ti)=>{const r=T.ids.filter(i=>S.read.includes(i)).length;const here=T.ids.includes(S.last);
+   return `<div class="theme ${here?'here':''} ${openTheme===ti?'open':''}" data-t="${ti}" role="button" tabindex="0" aria-expanded="${openTheme===ti}">
+    <h2>${esc(T.name)}</h2><span class="ct">${r} of ${T.ids.length} read</span>
+    <span class="tb"><i style="width:${r/T.ids.length*100}%"></i></span>
+    <div class="items">${T.ids.map(i=>{const q=Q[i];return `<button data-i="${i}"><span class="dot ${S.read.includes(i)?'r':''}">${S.read.includes(i)?'✓':q.n||'✦'}</span><span>${esc(q.h||firstWords(q.p[0]))}</span></button>`}).join('')}</div></div>`}).join('')}</div>
+  <p class="hint">Opening a passage here moves your bookmark, so tomorrow carries on from there.</p>`;
+  app.querySelectorAll('.theme').forEach(el=>{
+   const tog=()=>{const t=+el.dataset.t;openTheme=openTheme===t?null:t;render()};
+   el.addEventListener('click',e=>{if(e.target.closest('.items'))return;tog()});
+   el.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target===el){e.preventDefault();tog()}});
+  });
+  app.querySelectorAll('.items button').forEach(b=>b.addEventListener('click',()=>{idx=+b.dataset.i;view='read';go('read')}));
+ }else if(view==='saved'){
+  const favs=S.fav.slice().reverse();
+  app.innerHTML=`<header class="top"><div><div class="date">${favs.length} saved</div><h1>Saved passages</h1></div></header>`+
+  (favs.length?`<div class="list">${favs.map(i=>{const q=Q[i];return `<button class="fav" data-i="${i}"><div class="th">${esc(q.t)}</div>${q.h?`<p><b>${esc(q.h)}</b></p>`:`<p>${esc(q.p[0])}</p>`}<div class="s">— ${esc(q.s)}</div>${S.notes[i]?`<div class="n">${esc(S.notes[i])}</div>`:''}</button>`}).join('')}</div>`
+  :`<div class="empty"><svg><use href="#i-heart"/></svg>Tap the heart on any passage to keep it here.</div>`);
+  app.querySelectorAll('.fav').forEach(b=>b.addEventListener('click',()=>{idx=+b.dataset.i;go('savedread')}));
+ }
+}
+function firstWords(p){const w=p.split(' ');return w.slice(0,12).join(' ')+(w.length>12?'…':'')}
+
+function step(d){
+ if(view==='savedread'){const f=S.fav.slice().reverse();let k=f.indexOf(idx);if(k<0)return;k=(k+d+f.length)%f.length;idx=f[k]}
+ else idx=(idx+d+Q.length)%Q.length;
+ render();window.scrollTo({top:0});
+}
+
+function bindReader(){
+ $('#prev').onclick=()=>step(-1);
+ $('#next').onclick=()=>step(1);
+ $('#fav').onclick=()=>{const k=S.fav.indexOf(idx);if(k<0){S.fav.push(idx);toast('Saved')}else{S.fav.splice(k,1);toast('Removed from saved')}save();
+  const on=S.fav.includes(idx),b=$('#fav');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Remove from saved':'Save this passage');b.innerHTML=`<svg><use href="#i-heart${on?'f':''}"/></svg>`};
+ $('#noteBtn').onclick=()=>{const n=$('#note');n.classList.toggle('show');if(n.classList.contains('show'))$('#noteTxt').focus()};
+ let t;$('#noteTxt').addEventListener('input',e=>{clearTimeout(t);t=setTimeout(()=>{const v=e.target.value.trim();if(v)S.notes[idx]=v;else delete S.notes[idx];save();$('#noteBtn').classList.toggle('on',!!v);$('#savedTag').textContent='Kept on this phone'},400)});
+ $('#share').onclick=share;
+ document.querySelectorAll('.sizes button').forEach(b=>b.onclick=()=>{S.fs=Math.min(30,Math.max(16,S.fs+ +b.dataset.fs));save();$('#leaf').style.setProperty('--fs',S.fs+'px')});
+ const leaf=$('#leaf');let x0=null,y0=0;
+ leaf.addEventListener('touchstart',e=>{if(e.target.closest('textarea'))return;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+ leaf.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
+  if(Math.abs(dx)>70&&Math.abs(dy)<50&&!String(getSelection()).trim())step(dx<0?1:-1)},{passive:true});
+}
+
+document.addEventListener('selectionchange',()=>{const s=getSelection(),qt=$('#qtext');if(qt&&s.rangeCount&&qt.contains(s.anchorNode)){const v=String(s).trim();if(v.length>15)lastSel=v}});
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('textarea'))return;if(!['today','read','savedread'].includes(view))return;
+ if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+
+/* ---- share as image ---- */
+function wrapLines(ctx,text,maxW){const out=[];for(const para of text.split('\n')){let line='';for(const w of para.split(' ')){const t=line?line+' '+w:w;if(ctx.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t}out.push(line);out.push('')}out.pop();return out}
+function excerpt(q){
+ let t=lastSel;lastSel='';
+ if(t)return (/^[A-Z“‘]/.test(t)?'':'…')+t+(/[.!?”’]$/.test(t)?'':'…');
+ const full=q.p.filter(p=>!/^\(.*\)$/.test(p)).join('\n');
+ if(full.length<=520)return full;
+ const sents=q.p[0].match(/[^.!?]+[.!?]+[”’]?\s*/g)||[q.p[0]];let o='';
+ for(const s of sents){if((o+s).length>460&&o)break;o+=s}
+ return o.trim()+(o.trim().length<full.length?' …':'');
+}
+async function share(){
+ const q=Q[idx],text=excerpt(q);
+ try{await document.fonts.load('italic 40px "Cormorant Garamond"');await document.fonts.load('500 40px "Cormorant Garamond"')}catch(e){}
+ const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#fbf5e8');g.addColorStop(1,'#f1e5c9');x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.strokeStyle='#a7802f';x.lineWidth=2;x.strokeRect(48,48,W-96,H-96);x.lineWidth=1;x.strokeRect(60,60,W-120,H-120);
+ x.save();x.translate(W/2,170);x.strokeStyle='#a7802f';x.lineWidth=3;x.beginPath();
+ for(let k=0;k<18;k++){const r=k%2?18:42,a=-Math.PI/2+k*Math.PI/9;x.lineTo(Math.cos(a)*r,Math.sin(a)*r)}x.closePath();x.stroke();x.fillStyle='#a7802f';x.beginPath();x.arc(0,0,6,0,7);x.fill();x.restore();
+ const maxW=W-240,avail=H-420;let fs=62,lines,srcL;
+ x.font='italic 34px "Cormorant Garamond", Georgia, serif';srcL=wrapLines(x,'— '+q.s,maxW).slice(0,3);
+ const block=f=>lines.length*f*1.42+70+srcL.length*44;
+ do{x.font=`500 ${fs}px "Cormorant Garamond", Georgia, serif`;lines=wrapLines(x,text,maxW);fs-=2}while(block(fs+2)>avail&&fs>28);
+ fs+=2;const lh=fs*1.42,y0=250+(avail-block(fs))/2+fs;
+ x.fillStyle='#2a241c';x.textAlign='center';lines.forEach((l,k)=>x.fillText(l,W/2,y0+k*lh));
+ const ys=y0+(lines.length-1)*lh+fs*.6+20;
+ x.fillStyle='#a7802f';x.fillRect(W/2-40,ys,80,2);
+ x.fillStyle='#6f6353';x.font='italic 34px "Cormorant Garamond", Georgia, serif';
+ srcL.forEach((l,k)=>x.fillText(l,W/2,ys+60+k*44));
+ x.fillStyle='#a7802f';x.font='500 22px Jost, sans-serif';x.fillText('Centres of Intense Activity',W/2,H-100);
+ $('#shareImg').src=c.toDataURL('image/png');$('#sheet').classList.add('show');
+ $('#copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(text+'\n— '+q.s);toast('Copied')}catch(e){toast('Copy not allowed here')}};
+}
+$('#closeSheet').onclick=()=>$('#sheet').classList.remove('show');
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')e.currentTarget.classList.remove('show')});
+
+/* ---- routing ---- */
+function go(v){view=v;if(location.hash!=='#'+(v==='read'||v==='savedread'?'reading':v))location.hash=v==='read'||v==='savedread'?'reading':v;render();window.scrollTo({top:0})}
+function route(){const h=location.hash.slice(1);
+ if(h==='themes'||h==='saved'){view=h}
+ else if(h==='reading'&&(view==='read'||view==='savedread')){}
+ else{view='today';idx=S.cur}
+ render()}
+document.querySelectorAll('nav.tabs a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();if(a.dataset.v==='today')idx=S.cur;go(a.dataset.v)}));
+addEventListener('hashchange',route);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Q.length&&S.day!==dayKey()){startDay();if(view==='today'){idx=S.cur;render()}}});
+
+fetch('quotes.json').then(r=>r.json()).then(d=>{
+ Q=d;S=load();
+ for(const q of Q){let T=THEMES.find(t=>t.name===q.t);if(!T)THEMES.push(T={name:q.t,ids:[]});T.ids.push(Q.indexOf(q))}
+ startDay();idx=S.cur;route();
+}).catch(()=>{$('#app').innerHTML='<div class="loading">The passages could not load. Please check your connection and reopen.</div>'});
+}
+</script>
+</body>
+</html>
